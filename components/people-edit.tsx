@@ -10,7 +10,7 @@ export default function PeopleEdit({ people, id, setTable } : { people: Person[]
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
 
-    const firsNameRef = useRef<HTMLInputElement>(null);
+    const firstNameRef = useRef<HTMLInputElement>(null);
 
     const handleAddPerson = () => {
         const data = localStorage.getItem("tables");
@@ -30,7 +30,7 @@ export default function PeopleEdit({ people, id, setTable } : { people: Person[]
         setFirstName("");
         setLastName("");
 
-        firsNameRef.current?.focus();
+        firstNameRef.current?.focus();
     }
 
     const handleDelete = (index: number) => {
@@ -67,7 +67,7 @@ export default function PeopleEdit({ people, id, setTable } : { people: Person[]
                     <div className="space-y-2">
                         <Label htmlFor="firstName">First name</Label>
                         <Input
-                            ref={firsNameRef}
+                            ref={firstNameRef}
                             id="firstName"
                             type="text"
                             name="firstName"
