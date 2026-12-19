@@ -1,172 +1,131 @@
-'use client'
+﻿"use client";
 
-import { useEffect, useState } from "react";
-
-import { Table } from "@/app/tables/page"
+import { useState } from "react";
+import type { Table } from "@/app/tables/page";
 import People from "./people";
 import Link from "next/link";
-import { Button, Separator } from "@base-ui/react";
-import { ChevronsUpDown, Badge, Users, ChevronDown, Trash2, Pencil } from "lucide-react";
-import { Card, CardHeader, CardDescription, CardTitle, CardContent } from "./ui/card";
-import { Progress } from "./ui/progress";
+import { ChevronDown, Trash2, Users } from "lucide-react";
 
 interface Props {
-    tables: Table[];
-    setTables: (v: Table[]) => void;
+  tables: Table[];
+  setTables: (v: Table[]) => void;
 }
 
-export default function Tables({tables, setTables }: Props) {
-    const [collapse, setCollapse] = useState<Boolean[]>([]);
-    const [collapseState, setCollapseState] = useState<Boolean | null>(false)
+export default function Tables({ tables, setTables }: Props) {
+  const [open, setOpen] = useState<number[]>([]);
+  const populated = tables.flatMap((t, i) => (t.people.length ? [i] : []));
+  const allOpen = populated.every((i) => open.includes(i));
 
-    useEffect(() => {
-        setCollapse(Array(tables.length).fill(false))
-    }, [tables])
-
-    const handleDelete = (index: number) => {
-        const newTables = tables.filter((_, i) => index != i)
-
-        setTables(newTables)
-
-        localStorage.setItem("tables", JSON.stringify(newTables))
-    }
-
-    const handleCollapseChange = (index: number) => {
-        const newCollapse = collapse.map((v, i) => (i == index ? !v : v));
-        setCollapse(newCollapse);
-        
-        if(newCollapse.every(v => v))
-            setCollapseState(true);
-        else if(newCollapse.every(v => !v)) 
-            setCollapseState(false);
-        else
-            setCollapseState(null);
-    }
-
-    const handleCollapseAll = () => {
-        if(collapseState == true) 
-            setCollapse(Array(tables.length).fill(false))
-        else if(collapseState == false)
-            setCollapse(Array(tables.length).fill(true))
-
-        if(setCollapse != null)
-            setCollapseState(!collapseState)
-    }
-    
-    
-
-    return (
-        <div className="space-y-4">
-
-            {/* COLLAPSE ALL */}
-            <div className="flex justify-end">
-                <Button
-                    className="border bg-background text-foreground hover:bg-muted px-3 py-2 text-sm rounded-md"
-                    onClick={handleCollapseAll}
-                    disabled={collapseState == null}
+  return (
+    <section>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-semibold">Your tables ({tables.length})</h2>
+        {populated.length > 1 && (
+          <button
+            className="min-h-11 cursor-pointer text-sm font-medium underline underline-offset-4"
+            onClick={() => setOpen(allOpen ? [] : populated)}
+          >
+            {allOpen ? "Hide all guest lists" : "Show all guest lists"}
+          </button>
+        )}
+      </div>
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        {tables.map((table, i) => {
+          const title = table.name.trim() || "Table " + (i + 1);
+          const count = table.people.length;
+          const free = table.number - count;
+          const expanded = open.includes(i);
+          return (
+            <article
+              key={i}
+              className="min-w-0 rounded-2xl border bg-card p-5 shadow-sm"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-lg font-semibold [overflow-wrap:anywhere]">
+                  {title}
+                </h3>
+                <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-sm font-medium">
+                  {free > 0
+                    ? free + " open"
+                    : free === 0
+                      ? "Full"
+                      : -free + " over capacity"}
+                </span>
+              </div>
+              <p className="mt-3 text-sm">
+                {count} of {table.number} seats filled
+              </p>
+              <div
+                aria-hidden
+                className="mt-2 mb-5 h-2 overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full rounded-full bg-teal-600"
+                  style={{
+                    width: Math.min(100, (count / table.number) * 100) + "%",
+                  }}
+                />
+              </div>
+              <Link
+                href={"/tables/" + i}
+                aria-label={"Manage guests and edit " + title}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary font-medium text-primary-foreground hover:opacity-90"
+              >
+                <Users size={17} aria-hidden />
+                Manage guests
+              </Link>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-sm">
+                {count > 0 && (
+                  <button
+                    aria-expanded={expanded}
+                    className="flex min-h-11 cursor-pointer items-center gap-1 hover:underline"
+                    onClick={() =>
+                      setOpen(
+                        expanded ? open.filter((n) => n !== i) : [...open, i],
+                      )
+                    }
+                  >
+                    {expanded ? "Hide guests" : "Show guests"}
+                    <ChevronDown
+                      aria-hidden
+                      size={16}
+                      className={expanded ? "rotate-180" : ""}
+                    />
+                  </button>
+                )}
+                <button
+                  aria-label={"Delete " + title}
+                  className="ml-auto flex min-h-11 cursor-pointer items-center gap-2 px-2 text-destructive hover:underline"
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        "Delete “" +
+                          title +
+                          "” and its guest list? This cannot be undone.",
+                      )
+                    )
+                      return;
+                    setOpen(
+                      open
+                        .filter((n) => n !== i)
+                        .map((n) => (n > i ? n - 1 : n)),
+                    );
+                    setTables(tables.filter((_, n) => n !== i));
+                  }}
                 >
-                    <ChevronsUpDown className="mr-2 h-4 w-4 inline" />
-                    Collapse all people
-                </Button>
-            </div>
-
-            {/* TABLE CARDS */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {tables.map((table, index) => (
-                    <Card key={"table-" + index} className="overflow-hidden">
-
-                        <CardHeader className="pb-3">
-                            <div className="flex items-start justify-between gap-2">
-                                <div className="space-y-1">
-                                    <CardDescription>
-                                        Table {index + 1}
-                                    </CardDescription>
-
-                                    <CardTitle className="text-xl">
-                                        {table.name}
-                                    </CardTitle>
-                                </div>
-
-                                <Badge className="bg-secondary text-secondary-foreground">
-                                    {table.people.length}/{table.number} seats
-                                </Badge>
-                            </div>
-                        </CardHeader>
-
-                        <CardContent className="space-y-4">
-
-                            {/* CAPACITY */}
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">
-                                        Occupancy
-                                    </span>
-                                    <span className="font-medium">
-                                        {Math.round(
-                                            (table.people.length / table.number) * 100
-                                        )}%
-                                    </span>
-                                </div>
-
-                                <Progress
-                                    value={(table.people.length / table.number) * 100}
-                                />
-                            </div>
-
-                            {/* PEOPLE */}
-                            <Button
-                                className="w-full cursor-pointer border bg-background text-foreground hover:bg-muted rounded-md px-3 py-2"
-                                onClick={() => handleCollapseChange(index)}
-                            >
-                                <Users className="mr-2 h-4 w-4 inline" />
-                                {collapse[index] == true
-                                    ? "Hide people"
-                                    : "Show people"}
-
-                                <ChevronDown
-                                    className={`ml-auto h-4 w-4 inline transition-transform ${
-                                        collapse[index] == true ? "rotate-180" : ""
-                                    }`}
-                                />
-                            </Button>
-
-                            <div
-                                className={
-                                    collapse[index] == true ? "block" : "hidden"
-                                }
-                            >
-                                <div className="rounded-lg bg-muted/50 p-3">
-                                    <People people={table.people} />
-                                </div>
-                            </div>
-
-                            <Separator />
-
-                            {/* ACTIONS */}
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    className="flex-1 cursor-pointer rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 px-3 py-2"
-                                    onClick={() => handleDelete(index)}
-                                >
-                                    <Trash2 className="mr-2 h-4 w-4 inline" />
-                                    Delete
-                                </Button>
-
-                                <Button
-                                    className="flex-1 cursor-pointer rounded-md bg-primary text-primary-foreground hover:bg-primary/90 px-3 py-2"
-                                >
-                                    <Link href={"/tables/" + index}>
-                                        <Pencil className="mr-2 h-4 w-4 inline" />
-                                        Edit
-                                    </Link>
-                                </Button>
-                            </div>
-
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
-        </div>
-    );
-
+                  <Trash2 size={16} aria-hidden />
+                  Delete
+                </button>
+              </div>
+              {expanded && (
+                <div className="rounded-lg bg-muted p-3 [overflow-wrap:anywhere]">
+                  <People people={table.people} />
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
